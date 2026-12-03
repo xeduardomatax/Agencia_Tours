@@ -20,23 +20,19 @@ class Regla:
 
     def __call__(self, tour: Tour) -> bool:
         """Evalúa la regla (construccion15.py)."""
-        # TODO E11: implementar `Regla.__call__`
-        raise NotImplementedError
+        return self._predicado(tour)
 
     def y(self, otra: "Regla") -> "Regla":
         """Conjunción: nueva regla con lambda que captura self y otra."""
-        # TODO E11: implementar `Regla.y`
-        raise NotImplementedError
+        return Regla(lambda tour: self(tour) and otra(tour), f"({self}) y ({otra})")
 
     def o(self, otra: "Regla") -> "Regla":
         """Disyunción."""
-        # TODO E11: implementar `Regla.o`
-        raise NotImplementedError
+        return Regla(lambda tour: self(tour) or otra(tour), f"({self}) o ({otra})")
 
     def negar(self) -> "Regla":
         """Negación."""
-        # TODO E11: implementar `Regla.negar`
-        raise NotImplementedError
+        return Regla(lambda tour: not self(tour), f"no ({self})")
 
     def __str__(self) -> str:
         return self.nombre
@@ -44,23 +40,19 @@ class Regla:
 
 def precio_maximo(limite: float) -> Regla:
     """Fábrica de reglas: la lambda captura ``limite``."""
-    # TODO E11: implementar `precio_maximo`
-    raise NotImplementedError
+    return Regla(lambda tour: tour.precio_base <= limite, f"precio <= {limite}")
 
 
 def de_tipo(prefijo: str) -> Regla:
     """Fábrica de reglas por prefijo de subtipo."""
-    # TODO E11: implementar `de_tipo`
-    raise NotImplementedError
+    return Regla(lambda tour: tour.tipo == prefijo, f"tipo = {prefijo}")
 
 
 def filtrar(tours: Iterable[Tour], regla: Callable[[Tour], bool]) -> list[Tour]:
     """Función de orden superior: recibe la regla como argumento."""
-    # TODO E11: implementar `filtrar`
-    raise NotImplementedError
+    return [tour for tour in tours if regla(tour)]
 
 
 def aplicar(tours: Iterable[Tour], funcion: Callable[[Tour], float]) -> list[float]:
     """Función de orden superior: transforma cada tour con ``funcion``."""
-    # TODO E11: implementar `aplicar`
-    raise NotImplementedError
+    return [funcion(tour) for tour in tours]
