@@ -23,7 +23,7 @@ pip install -e ".[dev]"            # agrega ,web si usas NiceGUI
 pytest                              # 14 pruebas de aceptación (pruebas_modelo.py)
 ruff check . && mypy                # calidad: ambos sin errores
 python -m agencia_tours.app datos.db   # crea la base de demostración
-python -m agencia_tours.ui.<tu_ui>     # ejecuta tu interfaz
+python -m agencia_tours.ui.tkinter_app # ejecuta la interfaz Tkinter
 ```
 
 ## Video de demostración (OBLIGATORIO)
