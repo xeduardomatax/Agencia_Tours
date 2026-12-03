@@ -19,8 +19,9 @@ class Nivel(ABC):
 
     def __new__(cls) -> "Nivel":
         """Devuelve siempre la misma instancia por subclase (construccion08.py)."""
-        # TODO E06: implementar `Nivel.__new__`
-        raise NotImplementedError
+        if cls._instancia is None:
+            cls._instancia = super().__new__(cls)
+        return cls._instancia
 
     @abstractmethod
     def descuento(self) -> float:
@@ -29,8 +30,15 @@ class Nivel(ABC):
     @staticmethod
     def desde_nombre(nombre: str) -> "Nivel":
         """Fábrica: ``"BASICO"``, ``"PLATA"`` u ``"ORO"`` → instancia única."""
-        # TODO E06: implementar `Nivel.desde_nombre`
-        raise NotImplementedError
+        match nombre.strip().upper():
+            case Basico.NOMBRE:
+                return Basico()
+            case Plata.NOMBRE:
+                return Plata()
+            case Oro.NOMBRE:
+                return Oro()
+            case _:
+                raise ValueError(f"nivel desconocido: {nombre}")
 
     def __str__(self) -> str:
         return self.NOMBRE
@@ -43,8 +51,7 @@ class Basico(Nivel):
     _instancia = None
 
     def descuento(self) -> float:
-        # TODO E06: implementar `Basico.descuento`
-        raise NotImplementedError
+        return 0.0
 
 
 class Plata(Nivel):
@@ -54,8 +61,7 @@ class Plata(Nivel):
     _instancia = None
 
     def descuento(self) -> float:
-        # TODO E06: implementar `Plata.descuento`
-        raise NotImplementedError
+        return 0.05
 
 
 class Oro(Nivel):
@@ -65,8 +71,7 @@ class Oro(Nivel):
     _instancia = None
 
     def descuento(self) -> float:
-        # TODO E06: implementar `Oro.descuento`
-        raise NotImplementedError
+        return 0.10
 
 
 class Viajero:
@@ -78,54 +83,67 @@ class Viajero:
         self, nombre: str, correo: str, nivel: Nivel | None = None, clave: str | None = None
     ) -> None:
         """Nivel por omisión: ``Basico()``."""
-        # TODO E06: implementar `Viajero.__init__`
-        raise NotImplementedError
+        self.nombre = nombre
+        self.correo = correo
+        self.nivel = Basico() if nivel is None else nivel
+        if clave is None:
+            self.__clave = Clave.siguiente(self.PREFIJO)
+        else:
+            if not Clave.es_valida(clave) or not clave.startswith(f"{self.PREFIJO}-"):
+                raise ValueError("clave inválida para viajero")
+            Clave.registrar(clave)
+            self.__clave = clave
 
     @classmethod
     def desde_texto(cls, texto: str) -> "Viajero":
         """Constructor alternativo: ``"Nombre;correo;NIVEL"``."""
-        # TODO E06: implementar `Viajero.desde_texto`
-        raise NotImplementedError
+        partes = texto.split(";")
+        if len(partes) != 3:
+            raise ValueError("el texto debe tener nombre, correo y nivel separados por ';'")
+        nombre, correo, nivel = (parte.strip() for parte in partes)
+        return cls(nombre, correo, Nivel.desde_nombre(nivel))
 
     @property
     def clave(self) -> str:
-        # TODO E06: implementar `Viajero.clave`
-        raise NotImplementedError
+        return self.__clave
 
     @property
     def nombre(self) -> str:
-        # TODO E06: implementar `Viajero.nombre`
-        raise NotImplementedError
+        return self.__nombre
 
     @nombre.setter
     def nombre(self, valor: str) -> None:
-        # TODO E06: implementar `Viajero.nombre`
-        raise NotImplementedError
+        if not isinstance(valor, str) or not valor.strip():
+            raise ValueError("el nombre no puede estar vacío")
+        self.__nombre = valor.strip()
 
     @property
     def correo(self) -> str:
-        # TODO E06: implementar `Viajero.correo`
-        raise NotImplementedError
+        return self.__correo
 
     @correo.setter
     def correo(self, valor: str) -> None:
-        # TODO E06: implementar `Viajero.correo`
-        raise NotImplementedError
+        correo = valor.strip() if isinstance(valor, str) else ""
+        if correo.count("@") != 1:
+            raise ValueError("el correo debe contener exactamente una '@'")
+        usuario, dominio = correo.split("@")
+        if not usuario or not dominio:
+            raise ValueError("el correo debe tener texto antes y después de '@'")
+        self.__correo = correo
 
     @property
     def nivel(self) -> Nivel:
-        # TODO E06: implementar `Viajero.nivel`
-        raise NotImplementedError
+        return self.__nivel
 
     @nivel.setter
     def nivel(self, valor: Nivel) -> None:
-        # TODO E06: implementar `Viajero.nivel`
-        raise NotImplementedError
+        if not isinstance(valor, Nivel):
+            raise ValueError("el nivel debe ser una instancia de Nivel")
+        self.__nivel = valor
 
     def descuento(self) -> float:
         """Delegación en el nivel (polimorfismo)."""
-        # TODO E06: implementar `Viajero.descuento`
-        raise NotImplementedError
+        return self.nivel.descuento()
 
     def __str__(self) -> str:
         return f"{self.clave} {self.nombre} [{self.nivel}]"

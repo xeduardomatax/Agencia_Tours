@@ -17,8 +17,16 @@ class Clave:
     @staticmethod
     def es_valida(texto: str) -> bool:
         """``True`` si ``texto`` tiene la forma ``ABC-0001``."""
-        # TODO E03: implementar `Clave.es_valida`
-        raise NotImplementedError
+        if len(texto) != 8 or texto[3] != "-":
+            return False
+        prefijo, secuencia = texto[:3], texto[4:]
+        return (
+            prefijo.isascii()
+            and prefijo.isalpha()
+            and prefijo.isupper()
+            and secuencia.isascii()
+            and secuencia.isdigit()
+        )
 
     @classmethod
     def siguiente(cls, prefijo: str) -> str:
@@ -27,14 +35,24 @@ class Clave:
         Raises:
             ValueError: si el prefijo no son 3 letras mayúsculas.
         """
-        # TODO E03: implementar `Clave.siguiente`
-        raise NotImplementedError
+        if len(prefijo) != 3 or not prefijo.isascii() or not prefijo.isalpha() or not prefijo.isupper():
+            raise ValueError("el prefijo debe tener 3 letras mayúsculas")
+        with cls._candado:
+            siguiente = cls._contadores.get(prefijo, 0) + 1
+            if siguiente > 9999:
+                raise ValueError("se agotaron las claves disponibles para este prefijo")
+            cls._contadores[prefijo] = siguiente
+            return f"{prefijo}-{siguiente:04d}"
 
     @classmethod
     def registrar(cls, clave: str) -> None:
         """Informa una clave existente (p. ej. leída de SQLite) para no repetirla."""
-        # TODO E03: implementar `Clave.registrar`
-        raise NotImplementedError
+        if not cls.es_valida(clave):
+            raise ValueError("clave inválida")
+        prefijo = clave[:3]
+        secuencia = int(clave[4:])
+        with cls._candado:
+            cls._contadores[prefijo] = max(cls._contadores.get(prefijo, 0), secuencia)
 
     @classmethod
     def reiniciar(cls) -> None:

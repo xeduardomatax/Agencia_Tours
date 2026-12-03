@@ -10,5 +10,12 @@ PROYECTO = "Agencia de tours"
 
 def info() -> dict[str, str]:
     """Metadatos del proyecto mostrados por la UI y el README."""
-    # TODO E01: implementar `info`
-    raise NotImplementedError
+    return {
+        "proyecto": PROYECTO,
+        "version": "0.1.0",
+        "autor": "José Eduardo Mata Hermenegildo",
+        "correo": "M21010993@orizaba.tecnm.mx",
+        "curso": "Tecnologías de Programación",
+        "institucion": "TecNM - Instituto Tecnológico de Orizaba",
+        "interfaz": "Tkinter",
+    }
