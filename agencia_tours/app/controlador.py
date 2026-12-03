@@ -20,6 +20,8 @@ TIPOS: dict[str, str] = {
 }
 ESTADOS: tuple[str, ...] = ("ABIERTA", "EN_CURSO", "CERRADA", "CANCELADA")
 
+__all__ = ["Controlador", "ServicioTours", "poblar_demo", "reloj_demo"]
+
 
 class Controlador:
     """Adaptador de la UI: traduce eventos de interfaz a casos de uso."""

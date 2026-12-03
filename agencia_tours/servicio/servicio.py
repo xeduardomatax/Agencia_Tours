@@ -4,6 +4,7 @@ Referencias: p23_contexto3.py (``__enter__``/``__exit__``), jerarquia13.py
 (clase anidada ``Monitor``), thread07.py (hilo como clase), construccion09.py.
 """
 
+import sqlite3
 import threading
 from collections.abc import Callable
 from datetime import date
@@ -36,12 +37,13 @@ class ServicioTours:
         """Hilo vigilante: clase anidada con referencia explícita a su servicio."""
 
         def __init__(self, servicio: "ServicioTours", periodo: float) -> None:
-            # TODO E12: implementar `ServicioTours.Monitor.__init__`
-            raise NotImplementedError
+            super().__init__(periodo, "monitor-tours")
+            self.servicio = servicio
+            self.ejecuciones = 0
 
         def ejecutar(self) -> None:
-            # TODO E12: implementar `ServicioTours.Monitor.ejecutar`
-            raise NotImplementedError
+            self.servicio.revisar()
+            self.ejecuciones += 1
 
     def __init__(
         self,
@@ -55,11 +57,19 @@ class ServicioTours:
         self._candado = threading.Lock()
         self._monitor: ServicioTours.Monitor | None = None
         self.catalogo = Folleto()
+        self._con: sqlite3.Connection | None = None
+        self._repo_tours: RepositorioTour | None = None
+        self._repo_viajeros: RepositorioViajero | None = None
+        self._repo_reservas: RepositorioReserva | None = None
 
     # ---------------------------------------------------------------- ciclo de vida
     def __enter__(self) -> "ServicioTours":
-        # TODO E15: implementar `ServicioTours.__enter__`
-        raise NotImplementedError
+        self._con = abrir(self._ruta_bd)
+        self._repo_tours = RepositorioTour(self._con)
+        self._repo_viajeros = RepositorioViajero(self._con)
+        self._repo_reservas = RepositorioReserva(self._con, self._repo_tours, self._repo_viajeros)
+        self.catalogo = Folleto(*self._repo_tours.todos())
+        return self
 
     def __exit__(
         self,
@@ -67,52 +77,85 @@ class ServicioTours:
         valor: BaseException | None,
         traza: TracebackType | None,
     ) -> None:
-        # TODO E15: implementar `ServicioTours.__exit__`
-        raise NotImplementedError
+        self.detener_monitor()
+        if self._con is not None:
+            self._con.close()
+            self._con = None
 
     # ---------------------------------------------------------------- eventos
     def suscribir(self, oyente: Oyente) -> None:
-        # TODO E15: implementar `ServicioTours.suscribir`
-        raise NotImplementedError
+        with self._candado:
+            self._oyentes.append(oyente)
 
     def _emitir(self, evento: str, detalle: str) -> None:
-        # TODO E15: implementar `ServicioTours._emitir`
-        raise NotImplementedError
+        with self._candado:
+            oyentes = tuple(self._oyentes)
+        for oyente in oyentes:
+            oyente.notificar(evento, detalle)
 
     # ---------------------------------------------------------------- casos de uso
     def registrar_tour(self, tour: Tour) -> None:
-        # TODO E15: implementar `ServicioTours.registrar_tour`
-        raise NotImplementedError
+        self._requerir_conexion().guardar(tour)
+        self.catalogo.agregar(tour)
+        self._emitir("ALTA", tour.clave)
 
     def registrar_viajero(self, viajero: Viajero) -> None:
-        # TODO E15: implementar `ServicioTours.registrar_viajero`
-        raise NotImplementedError
+        self._requerir_viajeros().guardar(viajero)
+        self._emitir("ALTA", viajero.clave)
 
     def viajeros(self) -> list[Viajero]:
-        # TODO E15: implementar `ServicioTours.viajeros`
-        raise NotImplementedError
+        return self._requerir_viajeros().todos()
 
     def abrir(self, clave_viajero: str) -> Reserva:
         """Abre una reserva con la fecha del reloj inyectado."""
-        # TODO E15: implementar `ServicioTours.abrir`
-        raise NotImplementedError
+        viajero = self._requerir_viajeros().obtener(clave_viajero)
+        if viajero is None:
+            raise ValueError(f"viajero no encontrado: {clave_viajero}")
+        reserva = Reserva(viajero, self._reloj())
+        self._requerir_reservas().guardar(reserva)
+        self._emitir("ALTA", reserva.clave)
+        return reserva
 
     def agregar_linea(self, clave_reserva: str, clave_tour: str, dias: int) -> Reserva:
-        # TODO E15: implementar `ServicioTours.agregar_linea`
-        raise NotImplementedError
+        reserva = self._requerir(clave_reserva)
+        tour = self.catalogo.obtener(clave_tour)
+        reserva.agregar(tour, dias)
+        self._requerir_reservas().guardar(reserva)
+        self._emitir("LINEA", reserva.clave)
+        return reserva
 
     def cambiar_estado(self, clave_reserva: str, nuevo: str) -> Reserva:
-        # TODO E15: implementar `ServicioTours.cambiar_estado`
-        raise NotImplementedError
+        reserva = self._requerir(clave_reserva)
+        reserva.cambiar_estado(nuevo)
+        self._requerir_reservas().guardar(reserva)
+        self._emitir("ESTADO", reserva.clave)
+        return reserva
 
     def reservas(self, estado: str | None = None) -> list[Reserva]:
         """Todas o sólo las del estado indicado."""
-        # TODO E15: implementar `ServicioTours.reservas`
-        raise NotImplementedError
+        reservas = self._requerir_reservas().todos()
+        return reservas if estado is None else [reserva for reserva in reservas if reserva.estado == estado]
 
     def _requerir(self, clave: str) -> Reserva:
-        # TODO E15: implementar `ServicioTours._requerir`
-        raise NotImplementedError
+        reserva = self._requerir_reservas().obtener(clave)
+        if reserva is None:
+            raise ValueError(f"reserva no encontrada: {clave}")
+        return reserva
+
+    def _requerir_conexion(self) -> RepositorioTour:
+        if self._repo_tours is None:
+            raise RuntimeError("el servicio debe usarse dentro de un contexto")
+        return self._repo_tours
+
+    def _requerir_viajeros(self) -> RepositorioViajero:
+        if self._repo_viajeros is None:
+            raise RuntimeError("el servicio debe usarse dentro de un contexto")
+        return self._repo_viajeros
+
+    def _requerir_reservas(self) -> RepositorioReserva:
+        if self._repo_reservas is None:
+            raise RuntimeError("el servicio debe usarse dentro de un contexto")
+        return self._repo_reservas
 
     # ---------------------------------------------------------------- monitor
     def revisar(self) -> tuple[int, int]:
@@ -122,16 +165,37 @@ class ServicioTours:
         2. EN_CURSO con antigüedad > PLAZO y sin alerta previa → alerta ÚNICA
            (el indicador ``alertada`` se persiste).
         """
-        # TODO E12: implementar `ServicioTours.revisar`
-        raise NotImplementedError
+        canceladas = 0
+        alertas = 0
+        for reserva in self.reservas():
+            if (
+                reserva.estado == Reserva.ABIERTA
+                and not reserva.lineas
+                and reserva.antiguedad(self._reloj()) >= 1
+            ):
+                reserva.cambiar_estado(Reserva.CANCELADA)
+                self._requerir_reservas().guardar(reserva)
+                self._emitir("CANCELACION", reserva.clave)
+                canceladas += 1
+            elif (
+                reserva.estado == Reserva.EN_CURSO
+                and reserva.antiguedad(self._reloj()) > self.PLAZO
+                and not reserva.alertada
+            ):
+                reserva.alertada = True
+                self._requerir_reservas().guardar(reserva)
+                self._emitir("ALERTA", reserva.clave)
+                alertas += 1
+        return canceladas, alertas
 
     def iniciar_monitor(self, periodo: float = 60.0) -> None:
-        # TODO E12: implementar `ServicioTours.iniciar_monitor`
-        raise NotImplementedError
+        if self._monitor is None or not self._monitor.is_alive():
+            self._monitor = self.Monitor(self, periodo)
+            self._monitor.start()
 
     def detener_monitor(self) -> None:
-        # TODO E12: implementar `ServicioTours.detener_monitor`
-        raise NotImplementedError
+        if self._monitor is not None:
+            self._monitor.detener()
 
     @property
     def monitor(self) -> "ServicioTours.Monitor | None":
@@ -139,26 +203,33 @@ class ServicioTours:
 
     # ---------------------------------------------------------------- respaldo
     def respaldar(self, ruta: str | Path) -> int:
-        # TODO E14: implementar `ServicioTours.respaldar`
-        raise NotImplementedError
+        return respaldo.respaldar(ruta, self.reservas())
 
     # ---------------------------------------------------------------- reportes
     def conteo_por_estado(self) -> dict[str, int]:
         """Número de reservas por estado (los 4 estados siempre presentes)."""
-        # TODO E16: implementar `ServicioTours.conteo_por_estado`
-        raise NotImplementedError
+        conteo = {estado: 0 for estado in Reserva.TRANSICIONES}
+        for reserva in self.reservas():
+            conteo[reserva.estado] += 1
+        return conteo
 
     def ingresos_por_tipo(self) -> dict[str, float]:
         """Suma de importes de reservas CERRADAS agrupada por tipo de tour."""
-        # TODO E16: implementar `ServicioTours.ingresos_por_tipo`
-        raise NotImplementedError
+        ingresos: dict[str, float] = {}
+        for reserva in self.reservas(Reserva.CERRADA):
+            for linea in reserva.lineas:
+                ingresos[linea.tour.tipo] = ingresos.get(linea.tour.tipo, 0.0) + linea.importe()
+        return {tipo: round(total, 2) for tipo, total in ingresos.items()}
 
     def top_tours(self, n: int = 3) -> list[tuple[str, int]]:
         """Los ``n`` tours más usados (clave, días acumulados), descendente."""
-        # TODO E16: implementar `ServicioTours.top_tours`
-        raise NotImplementedError
+        usos: dict[str, int] = {}
+        for reserva in self.reservas():
+            for linea in reserva.lineas:
+                usos[linea.tour.clave] = usos.get(linea.tour.clave, 0) + linea.dias
+        return sorted(usos.items(), key=lambda par: (-par[1], par[0]))[:n]
 
     def ticket_promedio(self) -> float:
         """Promedio del total de las reservas CERRADAS (0.0 si no hay)."""
-        # TODO E16: implementar `ServicioTours.ticket_promedio`
-        raise NotImplementedError
+        cerradas = self.reservas(Reserva.CERRADA)
+        return 0.0 if not cerradas else round(sum(reserva.total() for reserva in cerradas) / len(cerradas), 2)

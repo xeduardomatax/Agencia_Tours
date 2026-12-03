@@ -13,8 +13,9 @@ from ..modelo.transaccion import Reserva
 
 def respaldar(ruta: str | Path, reservas: list[Reserva]) -> int:
     """Serializa la lista completa; devuelve cuántas se guardaron."""
-    # TODO E14: implementar `respaldar`
-    raise NotImplementedError
+    with Path(ruta).open("wb") as archivo:
+        pickle.dump(reservas, archivo)
+    return len(reservas)
 
 
 def restaurar(ruta: str | Path) -> list[Reserva]:
@@ -23,5 +24,8 @@ def restaurar(ruta: str | Path) -> list[Reserva]:
     Raises:
         TypeError: si el contenido no es una lista de Reserva.
     """
-    # TODO E14: implementar `restaurar`
-    raise NotImplementedError
+    with Path(ruta).open("rb") as archivo:
+        contenido = pickle.load(archivo)
+    if not isinstance(contenido, list) or not all(isinstance(item, Reserva) for item in contenido):
+        raise TypeError("el respaldo debe contener una lista de Reserva")
+    return contenido

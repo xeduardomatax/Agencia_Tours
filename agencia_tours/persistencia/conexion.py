@@ -32,6 +32,12 @@ CREATE TABLE IF NOT EXISTS reservas (
               CHECK (estado IN ('ABIERTA', 'EN_CURSO', 'CERRADA', 'CANCELADA')),
     alertada  INTEGER NOT NULL DEFAULT 0 CHECK (alertada IN (0, 1))
 );
+CREATE TABLE IF NOT EXISTS lineas (
+    reserva TEXT NOT NULL REFERENCES reservas(clave) ON DELETE CASCADE,
+    tour    TEXT NOT NULL REFERENCES tours(clave),
+    dias    INTEGER NOT NULL CHECK (dias >= 1),
+    PRIMARY KEY (reserva, tour)
+);
 -- TODO E13: diseña la tabla lineas (composición): llave, llaves foráneas,
 -- política de borrado y restricciones. Justifícala en el README (§7).
 """
@@ -39,12 +45,20 @@ CREATE TABLE IF NOT EXISTS reservas (
 
 def abrir(ruta: str) -> sqlite3.Connection:
     """Abre la base, activa llaves foráneas, configura ``row_factory`` y crea el esquema."""
-    # TODO E13: implementar `abrir`
-    raise NotImplementedError
+    con = sqlite3.connect(ruta, check_same_thread=False)
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA foreign_keys = ON")
+    con.executescript(DDL)
+    return con
 
 
 @contextmanager
 def transaccion(con: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
     """Unidad de trabajo: ``commit`` al salir bien, ``rollback`` ante excepción."""
-    # TODO E13: implementar `transaccion`
-    raise NotImplementedError
+    try:
+        yield con
+    except Exception:
+        con.rollback()
+        raise
+    else:
+        con.commit()

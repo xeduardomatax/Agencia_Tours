@@ -12,18 +12,23 @@ class TareaPeriodica(threading.Thread, ABC):
     """Hilo que ejecuta ``ejecutar()`` cada ``periodo`` segundos hasta ``detener()``."""
 
     def __init__(self, periodo: float, nombre: str = "tarea") -> None:
-        # TODO E12: implementar `TareaPeriodica.__init__`
-        raise NotImplementedError
+        if periodo <= 0:
+            raise ValueError("el periodo debe ser positivo")
+        super().__init__(name=nombre, daemon=True)
+        self.periodo = periodo
+        self._alto = threading.Event()
 
     def run(self) -> None:
         """Ciclo: mientras el evento no esté activo, ejecutar y esperar."""
-        # TODO E12: implementar `TareaPeriodica.run`
-        raise NotImplementedError
+        while not self._alto.is_set():
+            self.ejecutar()
+            self._alto.wait(self.periodo)
 
     def detener(self, espera: float = 2.0) -> None:
         """Detención cooperativa: activa el evento y espera con ``join``."""
-        # TODO E12: implementar `TareaPeriodica.detener`
-        raise NotImplementedError
+        self._alto.set()
+        if self.is_alive() and threading.current_thread() is not self:
+            self.join(espera)
 
     @abstractmethod
     def ejecutar(self) -> None:
