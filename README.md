@@ -1,54 +1,106 @@
-# Agencia de tours — ESQUELETO para el estudiante
+# Agencia de tours
 
-Miniproyecto individual de 4 semanas · Tecnologías de Programación · Maestría en Sistemas
-Computacionales · TecNM, Instituto Tecnológico de Orizaba.
+Miniproyecto de Tecnologías de Programación para gestionar una agencia de tours culturales, de aventura y gastronómicos.
 
-## Dominio
-Una agencia de tours vende recorridos culturales, de aventura y gastronómicos por días. Requiere gestionar reservas, descuentos por nivel de viajero y alertar las reservas que permanezcan en curso más allá del plazo de liquidación.
+## Descripción
 
-| Elemento | Concreción |
+La aplicación permite registrar tours y viajeros, abrir reservas, agregar recorridos por número de días, calcular subtotales, descuentos y totales, cambiar el estado de las reservas y consultar reportes.
+
+También cuenta con un monitor periódico que:
+
+- cancela reservas abiertas sin líneas después de un día;
+- genera una alerta única para reservas en curso con más de cinco días;
+- publica eventos para que la interfaz los muestre.
+
+## Funcionalidades principales
+
+- Tours culturales (`CUL`), de aventura (`AVE`) y gastronómicos (`GAS`).
+- Capacidades de transporte y guía mediante herencia múltiple.
+- Viajeros con nivel `BASICO`, `PLATA` u `ORO`.
+- Descuentos de 0 %, 5 % y 10 %, respectivamente.
+- Reservas con estados `ABIERTA`, `EN_CURSO`, `CERRADA` y `CANCELADA`.
+- Persistencia en SQLite mediante `datos.db`.
+- Reportes de reservas por estado, ingresos por tipo, tours más utilizados y ticket promedio.
+- Interfaz gráfica de escritorio con Tkinter.
+
+## Estructura del proyecto
+
+| Carpeta o archivo | Responsabilidad |
 |---|---|
-| Base abstracta | `Tour` |
-| Subtipos | `Cultural` [CUL], `Aventura` [AVE], `Gastronomico` [GAS] |
-| Capacidades | `ConTransporte`, `ConGuia` (recargos por deducir: §6 del DOCX) |
-| Actor | `Viajero` [VIA] con niveles BASICO / PLATA / ORO |
-| Transacción | `Reserva` [RSV] con `Reserva.Linea` anidada |
-| Catálogo | `Folleto` |
-| Fachada | `ServicioTours` (plazo: 5 días) |
+| `agencia_tours/modelo/` | Entidades del dominio: tours, viajeros y reservas. |
+| `agencia_tours/servicio/` | Fachada `ServicioTours`, monitor y casos de uso. |
+| `agencia_tours/persistencia/` | Conexión SQLite y repositorios. |
+| `agencia_tours/app/` | Controlador y datos de demostración. |
+| `agencia_tours/ui/` | Interfaz gráfica Tkinter. |
+| `pruebas_modelo.py` | Pruebas de aceptación del modelo. |
+| `BITACORA_IA.md` | Registro del uso de asistentes y decisiones verificadas. |
 
-## Instrucciones
-```bash
-python3.13 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"            # agrega ,web si usas NiceGUI
-pytest                              # 14 pruebas de aceptación (pruebas_modelo.py)
-ruff check . && mypy                # calidad: ambos sin errores
-python -m agencia_tours.app datos.db   # crea la base de demostración
-python -m agencia_tours.ui.tkinter_app # ejecuta la interfaz Tkinter
+## Instalación y ejecución
+
+Se requiere Python 3.13 o una versión compatible con `pyproject.toml`.
+
+En Windows PowerShell:
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
 ```
 
-## Video de demostración (OBLIGATORIO)
-Enlace: **<pega aquí el enlace al video de máximo 5 minutos>**
+Para crear o actualizar los datos de demostración:
 
-## Justificación de la tecnología de UI
-<Explica qué tecnología elegiste, por qué, y cómo llevas los eventos del hilo monitor al hilo de UI.>
+```powershell
+python -m agencia_tours.app datos.db
+```
+
+Para iniciar la interfaz gráfica:
+
+```powershell
+python -m agencia_tours.ui.tkinter_app
+```
+
+Para ejecutar las pruebas:
+
+```powershell
+python -m pytest pruebas_modelo.py
+```
+
+Para revisar calidad estática:
+
+```powershell
+ruff check .
+mypy
+```
+
+## Uso de la interfaz
+
+1. En **Tours**, registra el tipo, nombre, precio por día y atributo del tour.
+2. En **Viajeros**, registra nombre, correo y nivel.
+3. En **Reservas**, abre una reserva usando la clave del viajero.
+4. Agrega una o más líneas usando la clave del tour y el número de días.
+5. Cambia el estado de la reserva siguiendo las transiciones válidas.
+6. Consulta **Reportes** y el panel de eventos del monitor.
 
 ## Decisiones de diseño
-<Describe al menos 5 decisiones: p. ej. por qué `Linea` es anidada, cómo resolviste la colisión de
-`recargo()`, por qué `Nivel` es Singleton, cómo garantizas que la UI no ejecuta SQL.>
 
-## Decisiones deducidas (pensamiento crítico)
-<La especificación NO da las fórmulas cerradas: da ejemplos resueltos (§6 del DOCX) y las pruebas
-comparan huellas selladas. Para cada constante o regla deducida (ESCALA de cada subtipo, recargos,
-regla de colisión, descuentos, tabla de transiciones, tabla `lineas`), escribe: hipótesis inicial,
-ejemplos con los que la contrastaste, prueba que la confirmó y, si la hubo, la respuesta errónea de
-un LLM y cómo la detectaste.>
+- `Tour` es una clase abstracta para compartir validaciones y el cálculo general de tarifas.
+- Las capacidades `ConTransporte` y `ConGuia` usan una cadena cooperativa de `super()` para acumular recargos.
+- `Gastronomico` resuelve explícitamente la colisión de `recargo()` y conserva ambos recargos.
+- `Nivel` implementa una instancia única por subclase para `BASICO`, `PLATA` y `ORO`.
+- `Reserva.Linea` es una clase anidada porque representa una parte que pertenece a una reserva.
+- La interfaz usa el controlador y la fachada; no accede directamente a SQL ni contiene reglas de negocio.
+- El reloj del servicio se puede inyectar para hacer deterministas las pruebas del monitor.
 
-## Capturas
-<Inserta capturas de la UI mostrando los 4 estados y una alerta del monitor.>
+## Persistencia y seguridad de datos
 
-## Requisitos de entrega
-1. Todo en Git salvo el video (su enlace va arriba).
-2. Al menos un commit por grupo E02–E16 y etiquetas `s1`, `s2`, `s3`.
-3. Diagrama de clases ACTUALIZADO en `diagramas/` y `BITACORA_IA.md` completa.
-4. `datos.db` con ≥ 6 tours, 3 viajeros y 4 reservas (una por estado).
-5. El docente ejecutará SU copia original de `pruebas_modelo.py`.
+La información se guarda en SQLite. La ruta de la base de datos se recibe al iniciar el módulo de consola y la interfaz usa `datos.db` por defecto. Las claves se validan y se registran para evitar identidades duplicadas.
+
+## Evidencias pendientes de entrega
+
+- Video de demostración de máximo cinco minutos: **pendiente de agregar enlace**.
+- Capturas de los cuatro estados de reserva y de una alerta del monitor: **pendientes de agregar**.
+- Nombre, número de control y fecha de la declaración: completar en `BITACORA_IA.md`.
+
+## Licencia académica
+
+Proyecto académico individual para el TecNM, Instituto Tecnológico de Orizaba.

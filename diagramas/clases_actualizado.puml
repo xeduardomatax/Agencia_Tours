@@ -1,0 +1,207 @@
+@startuml clases_actualizado
+skinparam classAttributeIconSize 0
+skinparam dpi 150
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #FDFDFD
+  BorderColor #2F4F6F
+  ArrowColor #2F4F6F
+}
+hide empty members
+left to right direction
+title Agencia de tours — clases principales y cómo se relacionan\nVersión nueva; el original se conserva en clases.puml
+
+package modelo {
+  abstract class Tarifable <<ABC>> {
+    {static} MONEDA : str
+    {static} IVA : float
+    + cotizar(dias:int) : float
+    + cotizar_con_iva(dias:int) : float
+    # {abstract} _calcular(dias:int) : float
+    {static} + redondear(valor:float) : float
+  }
+
+  abstract class Tour {
+    - clave : str
+    - nombre : str
+    - precio_base : float
+    + tipo : str <<property>>
+    + {abstract} factor() : float
+    + {abstract} valor_atributo() : int
+    + recargo() : float
+    {static} + crear(tipo, nombre, precio, atributo) : Tour
+  }
+
+  class Capacidad {
+    + recargo() : float
+  }
+  class ConTransporte {
+    {static} RECARGO : float = 0.10
+  }
+  class ConGuia {
+    {static} RECARGO : float = 0.06
+  }
+
+  class Cultural <<CUL>> {
+    {static} ESCALA : int = 10
+    sitios : int (1..10)
+    + factor() : float
+  }
+  class Aventura <<AVE>> {
+    {static} ESCALA : int = 5
+    dificultad : int (1..5)
+    + factor() : float
+  }
+  class Gastronomico <<GAS>> {
+    {static} ESCALA : int = 12
+    degustaciones : int (1..12)
+    + factor() : float
+    + recargo() : float
+  }
+
+  class Clave {
+    {static} + siguiente(prefijo:str) : str
+    {static} + es_valida(texto:str) : bool
+  }
+
+  abstract class Nivel <<Singleton>> {
+    + descuento() : float
+    {static} + desde_nombre(nombre:str) : Nivel
+  }
+  class Basico {
+    descuento : 0 %
+  }
+  class Plata {
+    descuento : 5 %
+  }
+  class Oro {
+    descuento : 10 %
+  }
+
+  class Viajero <<VIA>> {
+    - clave : str
+    nombre : str
+    correo : str
+    + descuento() : float
+  }
+
+  class Reserva <<RSV>> {
+    - clave : str
+    fecha : date
+    estado : str
+    + agregar(tour, dias) : Linea
+    + cambiar_estado(nuevo)
+    + subtotal() / descuento() / total()
+  }
+  class "Reserva.Linea" as Linea {
+    dias : int
+    + importe() : float
+  }
+
+  class Folleto {
+    + agregar(tours)
+    + buscar(criterios)
+    + ordenados(criterio)
+  }
+}
+
+package concurrencia {
+  abstract class TareaPeriodica {
+    - _alto : Event
+    + run() / detener()
+    # {abstract} ejecutar()
+  }
+}
+
+package servicio {
+  class ServicioTours <<fachada>> {
+    {static} PLAZO : int = 5
+    + registrar_tour(tour)
+    + registrar_viajero(viajero)
+    + abrir(clave_viajero) : Reserva
+    + agregar_linea(reserva, tour, dias)
+    + cambiar_estado(reserva, estado)
+    + revisar() : tuple[int,int]
+    + conteo_por_estado() / ingresos_por_tipo()
+    + top_tours(n) / ticket_promedio()
+  }
+  class "ServicioTours.Monitor" as Monitor <<anidada>>
+}
+
+package funcional {
+  class Regla {
+    + __call__(tour) : bool
+    + y(otra) / o(otra) / negar() : Regla
+  }
+}
+
+package eventos {
+  abstract class Oyente {
+    # {abstract} notificar(evento, detalle)
+  }
+  class OyenteMemoria
+  class OyenteCola {
+    + pendientes() : list
+  }
+}
+
+' Herencia: los tours comparten el contrato y especializan su tipo.
+Tarifable <|-- Tour
+Tour <|-- Cultural
+Tour <|-- Aventura
+Tour <|-- Gastronomico
+
+' Capacidades: cada subtipo hereda el recargo que ofrece.
+Capacidad <|-- ConTransporte
+Capacidad <|-- ConGuia
+ConTransporte <|-- Cultural
+ConGuia <|-- Aventura
+ConTransporte <|-- Gastronomico
+ConGuia <|-- Gastronomico
+
+' Relaciones entre viajero, reserva y tours.
+Nivel <|-- Basico
+Nivel <|-- Plata
+Nivel <|-- Oro
+Viajero --> "1" Nivel : tiene
+Reserva --> "1" Viajero : pertenece a
+Reserva *-- "0..*" Linea : contiene
+Linea --> "1" Tour : cotiza
+Folleto o-- "0..*" Tour : agrupa
+
+' Servicios y comportamiento adicional.
+Tour ..> Clave : crea su clave
+Viajero ..> Clave : crea su clave
+Reserva ..> Clave : crea su clave
+Regla ..> Tour : filtra
+TareaPeriodica <|-- Monitor
+ServicioTours *-- "0..1" Monitor : inicia/detiene
+Monitor --> ServicioTours : revisa
+ServicioTours *-- Folleto : catálogo
+ServicioTours --> "0..*" Oyente : notifica
+Oyente <|-- OyenteMemoria
+Oyente <|-- OyenteCola
+
+note right of Gastronomico
+  Tiene transporte y guía.
+  Su recargo combina 10 % + 6 %.
+end note
+
+note bottom of Reserva
+  Una reserva posee sus líneas.
+  Cada línea cotiza un tour por varios días.
+end note
+
+note bottom of ServicioTours
+  Monitor es una clase anidada del servicio.
+  El servicio coordina las operaciones
+  y publica eventos para sus oyentes.
+end note
+
+note bottom
+  Flecha con triángulo = herencia ("es un tipo de").
+  Rombo relleno = composición ("contiene partes").
+  Rombo vacío = agregación ("agrupa objetos").
+  Línea punteada = usa o depende de.
+end note
+@enduml
