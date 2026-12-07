@@ -67,6 +67,11 @@ class RepositorioTour(Repositorio[Tour]):
     def todos(self) -> list[Tour]:
         return [self._mapear(fila) for fila in self._con.execute("SELECT * FROM tours ORDER BY rowid")]
 
+    def eliminar(self, clave: str) -> bool:
+        with transaccion(self._con) as con:
+            cursor = con.execute("DELETE FROM tours WHERE clave = ?", (clave,))
+            return cursor.rowcount > 0
+
     def _mapear(self, fila: sqlite3.Row) -> Tour:
         """Reconstrucción polimórfica por la columna ``tipo``."""
         return Tour.crear(fila["tipo"], fila["nombre"], fila["precio_base"], fila["atributo"], fila["clave"])
@@ -90,6 +95,11 @@ class RepositorioViajero(Repositorio[Viajero]):
 
     def todos(self) -> list[Viajero]:
         return [self._mapear(fila) for fila in self._con.execute("SELECT * FROM viajeros ORDER BY rowid")]
+
+    def eliminar(self, clave: str) -> bool:
+        with transaccion(self._con) as con:
+            cursor = con.execute("DELETE FROM viajeros WHERE clave = ?", (clave,))
+            return cursor.rowcount > 0
 
     def _mapear(self, fila: sqlite3.Row) -> Viajero:
         return Viajero(

@@ -4,7 +4,7 @@ Miniproyecto de Tecnologías de Programación para gestionar una agencia de tour
 
 ## Descripción
 
-La aplicación permite registrar tours y viajeros, abrir reservas, agregar recorridos por número de días, calcular subtotales, descuentos y totales, cambiar el estado de las reservas y consultar reportes.
+La aplicación permite registrar, modificar y eliminar tours y viajeros, abrir reservas, agregar recorridos por número de días, calcular subtotales, descuentos y totales, cambiar el estado de las reservas y consultar reportes. No se pueden eliminar tours con líneas de reserva ni viajeros con reservas asociadas.
 
 También cuenta con un monitor periódico que:
 
@@ -22,6 +22,7 @@ También cuenta con un monitor periódico que:
 - Persistencia en SQLite mediante `datos.db`.
 - Reportes de reservas por estado, ingresos por tipo, tours más utilizados y ticket promedio.
 - Interfaz gráfica de escritorio con Tkinter.
+- Gestión de tours y viajeros desde las pestañas correspondientes: selecciona una fila para modificar o eliminarla.
 
 ## Estructura del proyecto
 

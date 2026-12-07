@@ -72,6 +72,18 @@ class Controlador:
         self._s.registrar_viajero(a)
         return a.clave
 
+    def modificar_tour(self, clave: str, nombre: str, precio: float, valor: int) -> None:
+        self._s.modificar_tour(clave, nombre, precio, valor)
+
+    def modificar_viajero(self, clave: str, nombre: str, correo: str, nivel: str) -> None:
+        self._s.modificar_viajero(clave, nombre, correo, nivel)
+
+    def eliminar_tour(self, clave: str) -> None:
+        self._s.eliminar_tour(clave)
+
+    def eliminar_viajero(self, clave: str) -> None:
+        self._s.eliminar_viajero(clave)
+
     def abrir(self, clave_viajero: str) -> str:
         return self._s.abrir(clave_viajero).clave
 

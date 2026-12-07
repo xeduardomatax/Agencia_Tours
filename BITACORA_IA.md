@@ -22,6 +22,7 @@ El calendario se organiza desde el lunes 9 de noviembre hasta el lunes 7 de dici
 | 1 | 2026-12-05 | Documentación | Asistente de IA | Identificar el comando para ejecutar el programa. | Se aceptó usar `python -m agencia_tours.ui.tkinter_app` para la interfaz y `python -m agencia_tours.app datos.db` para generar los datos demo. | Se revisaron `README.md`, `pyproject.toml` y `agencia_tours/app/__main__.py`. |
 | 2 | 2026-12-05 | Documentación | Asistente de IA | Explicar de qué trata el programa. | Se aceptó una descripción centrada en tours, viajeros, reservas, SQLite, reportes y monitor. | Se contrastó con `agencia_tours/modelo/`, `agencia_tours/servicio/` y `agencia_tours/ui/tkinter_app.py`. |
 | 3 | 2026-12-05 | E01–E16 | Asistente de IA | Completar el README y la bitácora a partir del código existente. | Se aceptó la reorganización documental. Se conservaron como pendientes el enlace del video, las capturas y los datos personales, porque no fueron proporcionados. | Revisión de la estructura del proyecto y de las clases principales. |
+| 4 | 2026-12-07 | UI y casos de uso | Asistente de IA | Agregar modificación y eliminación de tours y viajeros desde la interfaz. | Se implementaron acciones en la UI, controlador, servicio y repositorios. Se valida antes de persistir y se rechaza eliminar registros relacionados con reservas. | `pruebas_crud.py`: 3 pruebas pasan; Ruff y Mypy pasan. `pruebas_modelo.py` sigue en 13/14 por el sello de ingresos de `test_14`, fallo ya registrado antes de este cambio. |
 
 > Agrega aquí cada interacción adicional que haya contribuido al código. No declares como propia una decisión que no puedas explicar.
 
@@ -54,6 +55,7 @@ Estas reglas se contrastaron con el código actual y deben complementarse con lo
 - Se identificó que la interfaz Tkinter delega las operaciones al controlador y al servicio.
 - La ejecución general de `pytest` quedó pendiente de limpieza del entorno: Pytest intentó recolectar carpetas temporales protegidas (`_pytest_tmp` y `pytest-cache-files-*`) y terminó con `PermissionError` de Windows.
 - El 5 de diciembre se ejecutó `python -m pytest pruebas_modelo.py`: 13 pruebas pasaron y `test_14_servicio_y_reportes` falló porque el sello calculado para los ingresos de tours culturales no coincide con el esperado. La corrección y una nueva ejecución quedan pendientes.
+- El 7 de diciembre se ejecutó `python -m pytest -q pruebas_crud.py`: las 3 pruebas de modificación, eliminación y restricciones de integridad pasan. `python -m ruff check .` y `python -m mypy .` también pasan. Al repetir `python -m pytest -q pruebas_modelo.py`, persiste el mismo fallo preexistente de sello en `test_14`.
 
 ## 6. Declaración
 

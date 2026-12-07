@@ -4,6 +4,7 @@ La interfaz sólo conoce el puerto de aplicación ``agencia_tours.app.controlado
 no contiene SQL ni reglas de negocio.
 """
 
+import sqlite3
 import tkinter as tk
 from tkinter import messagebox, ttk
 
@@ -83,7 +84,15 @@ class Aplicacion:
         ttk.Button(formulario, text="Registrar", command=self.registrar_tour).grid(
             row=0, column=4, rowspan=2, padx=8
         )
+        ttk.Button(formulario, text="Modificar", command=self.modificar_tour).grid(
+            row=0, column=5, rowspan=1, padx=8
+        )
+        ttk.Button(formulario, text="Eliminar", command=self.eliminar_tour).grid(
+            row=1, column=5, rowspan=1, padx=8
+        )
+        self.clave_tour = tk.StringVar()
         self.tours = self._tabla(pestana, ("clave", "tipo", "nombre", "precio", "atributo"))
+        self.tours.bind("<<TreeviewSelect>>", self.seleccionar_tour)
 
     def _crear_pestana_viajeros(self) -> None:
         pestana = ttk.Frame(self.pestanas, padding=8)
@@ -99,7 +108,15 @@ class Aplicacion:
         ttk.Button(formulario, text="Registrar", command=self.registrar_viajero).grid(
             row=0, column=3, rowspan=2, padx=8
         )
+        ttk.Button(formulario, text="Modificar", command=self.modificar_viajero).grid(
+            row=0, column=4, rowspan=1, padx=8
+        )
+        ttk.Button(formulario, text="Eliminar", command=self.eliminar_viajero).grid(
+            row=1, column=4, rowspan=1, padx=8
+        )
+        self.clave_viajero = tk.StringVar()
         self.viajeros = self._tabla(pestana, ("clave", "nombre", "correo", "nivel"))
+        self.viajeros.bind("<<TreeviewSelect>>", self.seleccionar_viajero)
 
     def _crear_pestana_reservas(self) -> None:
         pestana = ttk.Frame(self.pestanas, padding=8)
@@ -187,6 +204,95 @@ class Aplicacion:
             self.refrescar()
         except (ValueError, TypeError) as error:
             messagebox.showerror("No se pudo registrar el viajero", str(error))
+
+    def seleccionar_tour(self, _evento: tk.Event[tk.Misc]) -> None:
+        seleccion = self.tours.selection()
+        if seleccion:
+            valores = self.tours.item(seleccion[0], "values")
+            self.clave_tour.set(str(valores[0]))
+            self.tipo_tour.set(str(valores[1]))
+            self.nombre_tour.set(str(valores[2]))
+            self.precio_tour.set(str(valores[3]))
+            self.atributo_tour.set(str(valores[4]))
+
+    def modificar_tour(self) -> None:
+        clave = self.clave_tour.get()
+        if not clave:
+            messagebox.showwarning("Seleccione un tour", "Seleccione primero un tour de la tabla.")
+            return
+        try:
+            self.controlador.modificar_tour(
+                clave,
+                self.nombre_tour.get(),
+                float(self.precio_tour.get()),
+                int(self.atributo_tour.get()),
+            )
+            self.refrescar()
+        except (KeyError, ValueError, TypeError) as error:
+            messagebox.showerror("No se pudo modificar el tour", str(error))
+
+    def eliminar_tour(self) -> None:
+        clave = self.clave_tour.get()
+        if not clave:
+            messagebox.showwarning("Seleccione un tour", "Seleccione primero un tour de la tabla.")
+            return
+        if not messagebox.askyesno("Eliminar tour", "¿Desea eliminar el tour seleccionado?"):
+            return
+        try:
+            self.controlador.eliminar_tour(clave)
+            self.clave_tour.set("")
+            self.refrescar()
+        except sqlite3.IntegrityError:
+            messagebox.showerror(
+                "No se pudo eliminar el tour",
+                "El tour tiene líneas asociadas a reservas.",
+            )
+        except (KeyError, ValueError) as error:
+            messagebox.showerror("No se pudo eliminar el tour", str(error))
+
+    def seleccionar_viajero(self, _evento: tk.Event[tk.Misc]) -> None:
+        seleccion = self.viajeros.selection()
+        if seleccion:
+            valores = self.viajeros.item(seleccion[0], "values")
+            self.clave_viajero.set(str(valores[0]))
+            self.nombre_viajero.set(str(valores[1]))
+            self.correo_viajero.set(str(valores[2]))
+            self.nivel_viajero.set(str(valores[3]))
+
+    def modificar_viajero(self) -> None:
+        clave = self.clave_viajero.get()
+        if not clave:
+            messagebox.showwarning("Seleccione un viajero", "Seleccione primero un viajero de la tabla.")
+            return
+        try:
+            self.controlador.modificar_viajero(
+                clave,
+                self.nombre_viajero.get(),
+                self.correo_viajero.get(),
+                self.nivel_viajero.get(),
+            )
+            self.refrescar()
+        except (KeyError, ValueError, TypeError) as error:
+            messagebox.showerror("No se pudo modificar el viajero", str(error))
+
+    def eliminar_viajero(self) -> None:
+        clave = self.clave_viajero.get()
+        if not clave:
+            messagebox.showwarning("Seleccione un viajero", "Seleccione primero un viajero de la tabla.")
+            return
+        if not messagebox.askyesno("Eliminar viajero", "¿Desea eliminar el viajero seleccionado?"):
+            return
+        try:
+            self.controlador.eliminar_viajero(clave)
+            self.clave_viajero.set("")
+            self.refrescar()
+        except sqlite3.IntegrityError:
+            messagebox.showerror(
+                "No se pudo eliminar el viajero",
+                "El viajero tiene reservas asociadas.",
+            )
+        except (KeyError, ValueError) as error:
+            messagebox.showerror("No se pudo eliminar el viajero", str(error))
 
     def abrir_reserva(self) -> None:
         try:

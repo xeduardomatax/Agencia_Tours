@@ -14,7 +14,7 @@ from typing import ClassVar
 
 from ..concurrencia.tarea import TareaPeriodica
 from ..eventos.oyentes import Oyente
-from ..modelo.actor import Viajero
+from ..modelo.actor import Nivel, Viajero
 from ..modelo.catalogo import Folleto
 from ..modelo.elemento import Tour
 from ..modelo.transaccion import Reserva
@@ -102,6 +102,34 @@ class ServicioTours:
     def registrar_viajero(self, viajero: Viajero) -> None:
         self._requerir_viajeros().guardar(viajero)
         self._emitir("ALTA", viajero.clave)
+
+    def modificar_tour(self, clave: str, nombre: str, precio: float, valor: int) -> Tour:
+        tour = self.catalogo.obtener(clave)
+        actualizado = Tour.crear(tour.tipo, nombre, precio, valor, clave)
+        self._requerir_conexion().guardar(actualizado)
+        self.catalogo.quitar(clave)
+        self.catalogo.agregar(actualizado)
+        self._emitir("MODIFICACION", actualizado.clave)
+        return actualizado
+
+    def modificar_viajero(self, clave: str, nombre: str, correo: str, nivel: str) -> Viajero:
+        if self._requerir_viajeros().obtener(clave) is None:
+            raise KeyError(f"viajero no encontrado: {clave}")
+        actualizado = Viajero(nombre, correo, Nivel.desde_nombre(nivel), clave)
+        self._requerir_viajeros().guardar(actualizado)
+        self._emitir("MODIFICACION", actualizado.clave)
+        return actualizado
+
+    def eliminar_tour(self, clave: str) -> None:
+        if not self._requerir_conexion().eliminar(clave):
+            raise KeyError(f"tour no encontrado: {clave}")
+        self.catalogo.quitar(clave)
+        self._emitir("ELIMINACION", clave)
+
+    def eliminar_viajero(self, clave: str) -> None:
+        if not self._requerir_viajeros().eliminar(clave):
+            raise KeyError(f"viajero no encontrado: {clave}")
+        self._emitir("ELIMINACION", clave)
 
     def viajeros(self) -> list[Viajero]:
         return self._requerir_viajeros().todos()
